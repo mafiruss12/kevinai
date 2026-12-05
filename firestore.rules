@@ -1,0 +1,319 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Primitives ===
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // === Validation Blueprints ===
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'brandName', 'niche', 'bio',
+          'targetAudience', 'affiliateUrl', 'paymentLink', 'contactEmail',
+          'theme', 'monthlyGoal', 'currency', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() <= 120
+        && isOptionalString(data, 'brandName', 120)
+        && isOptionalString(data, 'niche', 140)
+        && isOptionalString(data, 'bio', 800)
+        && isOptionalString(data, 'targetAudience', 240)
+        && isOptionalString(data, 'affiliateUrl', 500)
+        && isOptionalString(data, 'paymentLink', 500)
+        && isOptionalString(data, 'contactEmail', 180)
+        && data.theme is string && data.theme in ['light', 'dark']
+        && (!('monthlyGoal' in data) || (data.monthlyGoal is number && data.monthlyGoal >= 0 && data.monthlyGoal <= 100000000))
+        && (!('currency' in data) || (data.currency is string && data.currency in ['EUR', 'USD', 'XOF', 'XAF']))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'mode', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.mode is string && data.mode in ['general', 'code', 'vision', 'reasoning', 'search']
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId, conversationId) {
+      return data.keys().hasAll(['ownerId', 'conversationId', 'role', 'content', 'attachmentKind', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'conversationId', 'role', 'content',
+          'attachmentKind', 'attachmentName', 'providerUsed',
+          'modelUsed', 'latencyMs', 'fallbackCount', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.conversationId is string && data.conversationId == conversationId
+        && isValidId(data.conversationId)
+        && data.role is string && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 32000
+        && data.attachmentKind is string && data.attachmentKind in ['none', 'image', 'video']
+        && isOptionalString(data, 'attachmentName', 160)
+        && isOptionalString(data, 'providerUsed', 120)
+        && isOptionalString(data, 'modelUsed', 160)
+        && (!('latencyMs' in data) || (data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 600000))
+        && (!('fallbackCount' in data) || (data.fallbackCount is int && data.fallbackCount >= 0 && data.fallbackCount <= 50))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppProject(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'prompt', 'htmlCode', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'prompt', 'htmlCode', 'version', 'providerUsed', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000
+        && data.htmlCode is string && data.htmlCode.size() >= 1 && data.htmlCode.size() <= 200000
+        && data.version is int && data.version >= 1 && data.version <= 10000
+        && isOptionalString(data, 'providerUsed', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(data, userId) {
+      return data.keys().hasAll(['ownerId', 'kind', 'prompt', 'aspectRatio', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'kind', 'prompt', 'enhancedPrompt',
+          'aspectRatio', 'providerUsed', 'previewUrl', 'scriptText', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.kind is string && data.kind in ['image', 'video']
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000
+        && isOptionalString(data, 'enhancedPrompt', 3000)
+        && data.aspectRatio is string && data.aspectRatio in ['1:1', '4:3', '16:9', '9:16']
+        && isOptionalString(data, 'providerUsed', 120)
+        && isOptionalString(data, 'previewUrl', 2000)
+        && isOptionalString(data, 'scriptText', 6000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSocialPost(data, userId) {
+      return data.keys().hasAll(['ownerId', 'network', 'title', 'content', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'network', 'title', 'content', 'hashtags',
+          'scheduledDate', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.network is string && data.network in ['LinkedIn', 'X', 'TikTok', 'Instagram', 'YouTube Shorts', 'Produit']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && isOptionalString(data, 'hashtags', 400)
+        && isOptionalString(data, 'scheduledDate', 32)
+        && data.status is string && data.status in ['draft', 'approved', 'published']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRevenueEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'label', 'channel', 'amount', 'currency', 'entryDate', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'label', 'channel', 'amount', 'currency', 'entryDate', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 140
+        && data.channel is string && data.channel in ['Affiliation', 'Produit numérique', 'Freelance IA', 'Contenu sponsorisé', 'Micro-SaaS']
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000000
+        && data.currency is string && data.currency in ['EUR', 'USD', 'XOF', 'XAF']
+        && data.entryDate is string && data.entryDate.size() >= 4 && data.entryDate.size() <= 32
+        && data.createdAt is timestamp;
+    }
+
+    // === /users/{userId} (PII strictly restricted to owner) ===
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update theme preference
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt']) ||
+          // Action: Update creator profile & monetization vault
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'brandName', 'niche', 'bio', 'targetAudience',
+            'affiliateUrl', 'paymentLink', 'contactEmail', 'monthlyGoal',
+            'currency', 'theme', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // === Conversations ===
+      match /conversations/{conversationId} {
+        allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(conversationId)
+          && isValidConversation(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(conversationId)
+          && isValidConversation(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Rename or change mode
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'updatedAt']) ||
+            // Action: Increment message count
+            incoming().diff(existing()).affectedKeys().hasOnly(['messageCount', 'updatedAt']) ||
+            // Action: Update title and count together
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'messageCount', 'updatedAt'])
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(conversationId);
+
+        // === Messages (Master Gate on parent conversation) ===
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId)
+            && isOwner(userId)
+            && get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+          allow list: if isValidId(userId) && isValidId(conversationId)
+            && isOwner(userId)
+            && existing().ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId) && isValidId(conversationId) && isValidId(messageId)
+            && isValidChatMessage(incoming(), userId, conversationId)
+            && incoming().createdAt == request.time
+            && get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+          allow update: if false;
+          allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(conversationId) && isValidId(messageId)
+            && get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        }
+      }
+
+      // === App Builder Projects ===
+      match /appProjects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(projectId)
+          && isValidAppProject(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(projectId)
+          && isValidAppProject(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'prompt', 'htmlCode', 'version', 'providerUsed', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+
+      // === Media Studio Items (metadata only) ===
+      match /mediaItems/{mediaId} {
+        allow get: if isValidId(userId) && isValidId(mediaId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(mediaId)
+          && isValidMediaItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(mediaId);
+      }
+
+      // === Social Posts (with terminal 'published' status lock) ===
+      match /socialPosts/{postId} {
+        allow get: if isValidId(userId) && isValidId(postId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(postId)
+          && isValidSocialPost(incoming(), userId)
+          && incoming().status == 'draft'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(postId)
+          && isValidSocialPost(incoming(), userId)
+          && existing().status != 'published'
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit draft content
+            (existing().status == 'draft' && incoming().status == 'draft'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'hashtags', 'scheduledDate', 'network', 'updatedAt'])) ||
+            // Action: Approve draft (human-in-the-loop)
+            (existing().status == 'draft' && incoming().status == 'approved'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scheduledDate', 'updatedAt'])) ||
+            // Action: Revert approved back to draft
+            (existing().status == 'approved' && incoming().status == 'draft'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+            // Action: Mark approved as published (terminal state)
+            (existing().status == 'approved' && incoming().status == 'published'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(postId);
+      }
+
+      // === Revenue Tracker Entries ===
+      match /revenueEntries/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(entryId)
+          && isValidRevenueEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+    }
+  }
+}

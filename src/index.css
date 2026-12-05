@@ -1,0 +1,191 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-subtle: var(--bg-surface-subtle);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-ink: var(--text-ink);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-subtle: var(--text-subtle);
+  --color-line: var(--border-line);
+  --color-line-strong: var(--border-line-strong);
+  --color-accent: var(--brand-accent);
+  --color-accent-hover: var(--brand-accent-hover);
+  --color-accent-ink: var(--brand-accent-ink);
+  --color-ok: var(--status-ok);
+  --color-warn: var(--status-warn);
+  --color-err: var(--status-err);
+}
+
+:root {
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f3f1ec;
+  --bg-surface-hover: #ebe8e1;
+  --text-ink: #161614;
+  --text-muted: #52514b;
+  --text-subtle: #78766e;
+  --border-line: #e4e1d8;
+  --border-line-strong: #c8c3b6;
+  --brand-accent: #1d4ed8;
+  --brand-accent-hover: #1e40af;
+  --brand-accent-ink: #ffffff;
+  --status-ok: #15803d;
+  --status-warn: #b45309;
+  --status-err: #b91c1c;
+  color-scheme: light;
+}
+
+.dark {
+  --bg-canvas: #0f1011;
+  --bg-surface: #161719;
+  --bg-surface-subtle: #1d1f22;
+  --bg-surface-hover: #25282c;
+  --text-ink: #f3f2ee;
+  --text-muted: #a6a59e;
+  --text-subtle: #7b7a74;
+  --border-line: #27292d;
+  --border-line-strong: #3a3d43;
+  --brand-accent: #60a5fa;
+  --brand-accent-hover: #93c5fd;
+  --brand-accent-ink: #0c1220;
+  --status-ok: #4ade80;
+  --status-warn: #fbbf24;
+  --status-err: #f87171;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-ink);
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Editorial prose formatting for Markdown responses */
+.kevin-prose {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--text-ink);
+}
+.kevin-prose > *:first-child {
+  margin-top: 0;
+}
+.kevin-prose > *:last-child {
+  margin-bottom: 0;
+}
+.kevin-prose p {
+  margin: 0.65rem 0;
+}
+.kevin-prose h1,
+.kevin-prose h2,
+.kevin-prose h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.25;
+}
+.kevin-prose h1 {
+  font-size: 1.375rem;
+}
+.kevin-prose h2 {
+  font-size: 1.1875rem;
+}
+.kevin-prose h3 {
+  font-size: 1.025rem;
+}
+.kevin-prose ul,
+.kevin-prose ol {
+  margin: 0.65rem 0;
+  padding-left: 1.35rem;
+}
+.kevin-prose ul {
+  list-style-type: disc;
+}
+.kevin-prose ol {
+  list-style-type: decimal;
+}
+.kevin-prose li {
+  margin: 0.25rem 0;
+}
+.kevin-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-line);
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.35rem;
+}
+.kevin-prose pre {
+  margin: 0.85rem 0;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-line);
+}
+.kevin-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.kevin-prose a {
+  color: var(--brand-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kevin-prose blockquote {
+  margin: 0.75rem 0;
+  padding: 0.35rem 0.9rem;
+  border-left: 1px solid var(--border-line-strong);
+  color: var(--text-muted);
+  font-style: italic;
+}
+.kevin-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85rem 0;
+  font-size: 0.85rem;
+}
+.kevin-prose th,
+.kevin-prose td {
+  border-bottom: 1px solid var(--border-line);
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+}
+.kevin-prose th {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

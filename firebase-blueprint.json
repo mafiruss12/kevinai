@@ -1,0 +1,384 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privé de l'utilisateur et informations de marque/monétisation isolées par propriétaire.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "niche": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "targetAudience": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "affiliateUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "paymentLink": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "monthlyGoal": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "USD", "XOF", "XAF"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "theme", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Fil de discussion multimodal appartenant à un utilisateur.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["general", "code", "vision", "reasoning", "search"]
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "mode", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message individuel dans une sous-collection de conversation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32000
+        },
+        "attachmentKind": {
+          "type": "string",
+          "enum": ["none", "image", "video"]
+        },
+        "attachmentName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "providerUsed": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "modelUsed": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "latencyMs": {
+          "type": "integer"
+        },
+        "fallbackCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "conversationId", "role", "content", "attachmentKind", "createdAt"]
+    },
+    "AppProject": {
+      "title": "AppProject",
+      "description": "Projet généré dans l'App Builder avec code HTML/CSS/JS autonome.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "htmlCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000
+        },
+        "version": {
+          "type": "integer"
+        },
+        "providerUsed": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "prompt", "htmlCode", "version", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Métadonnées d'une image ou d'une vidéo motion générée (sans gros blobs base64).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "enhancedPrompt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["1:1", "4:3", "16:9", "9:16"]
+        },
+        "providerUsed": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "previewUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "scriptText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 6000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "kind", "prompt", "aspectRatio", "createdAt"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Post social ou actif marketing généré dans le Hub Monétisation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "network": {
+          "type": "string",
+          "enum": ["LinkedIn", "X", "TikTok", "Instagram", "YouTube Shorts", "Produit"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "hashtags": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "scheduledDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "approved", "published"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "network", "title", "content", "status", "createdAt", "updatedAt"]
+    },
+    "RevenueEntry": {
+      "title": "RevenueEntry",
+      "description": "Entrée de suivi de revenus IA saisie par l'utilisateur.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["Affiliation", "Produit numérique", "Freelance IA", "Contenu sponsorisé", "Micro-SaaS"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "USD", "XOF", "XAF"]
+        },
+        "entryDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "label", "channel", "amount", "currency", "entryDate", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privé et coffre créateur/monétisation strictement réservé au propriétaire."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Conversations multimodales de l'utilisateur."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages d'une conversation (sous-collection bornée)."
+    },
+    "/users/{userId}/appProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/AppProject" },
+      "description": "Applications générées et testées dans l'App Builder."
+    },
+    "/users/{userId}/mediaItems/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Galerie de métadonnées d'images et vidéos motion générées."
+    },
+    "/users/{userId}/socialPosts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Posts sociaux et actifs de monétisation planifiés."
+    },
+    "/users/{userId}/revenueEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/RevenueEntry" },
+      "description": "Journal personnel de suivi des revenus IA."
+    }
+  }
+}
